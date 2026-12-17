@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>India Dark Sky & Bortle Halo Explorer</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', system-ui, sans-serif; }
+    body, html { width: 100%; height: 100%; background: #020308; overflow: hidden; }
+    #map { width: 100vw; height: 100vh; }
+
+    .hud-card {
+      position: absolute; top: 20px; left: 20px; width: 340px;
+      background: rgba(8, 10, 18, 0.85); backdrop-filter: blur(14px);
+      border: 1px solid rgba(168, 85, 247, 0.35); border-radius: 16px;
+      padding: 18px; color: #f1f5f9; z-index: 10;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.85);
+    }
+    .hud-card h1 { font-size: 1.15rem; font-weight: 700; color: #fff; }
+    .hud-card p { font-size: 0.8rem; color: #94a3b8; margin-top: 4px; line-height: 1.4; }
+
+    .legend-bar {
+      height: 10px; border-radius: 6px; margin: 12px 0 6px;
+      background: linear-gradient(90deg, #0b132b, #3b1877, #a21caf, #ea580c, #facc15, #ffffff);
+      border: 1px solid rgba(255,255,255,0.15);
+    }
+    .legend-labels { display: flex; justify-content: space-between; font-size: 0.7rem; color: #94a3b8; }
+
+    .theme-row {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.08);
+      font-size: 0.75rem; color: #cbd5e1;
+    }
+    .swatches { display: flex; gap: 8px; }
+    .swatch {
+      width: 20px; height: 20px; border-radius: 50%; cursor: pointer;
+      border: 2px solid rgba(255,255,255,0.35); transition: transform 0.15s ease;
+    }
+    .swatch:hover { transform: scale(1.18); border-color: #fff; }
+
+    .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+    .pill {
+      background: rgba(59, 24, 119, 0.5); border: 1px solid rgba(168, 85, 247, 0.45);
+      color: #e9d5ff; padding: 5px 9px; border-radius: 20px; font-size: 0.73rem;
+      cursor: pointer; transition: all 0.2s ease;
+    }
+    .pill:hover { background: rgba(140, 45, 130, 0.85); transform: translateY(-1px); }
+
+    .tour-btn {
+      width: 100%; margin-top: 10px; padding: 8px 12px; border-radius: 20px;
+      background: linear-gradient(90deg, #8c2d82, #e05a47); border: none;
+      color: #fff; font-weight: 600; font-size: 0.78rem; cursor: pointer;
+      box-shadow: 0 4px 15px rgba(224, 90, 71, 0.35);
+    }
+    .tour-btn:hover { opacity: 0.92; }
+
+    .score-box {
+      margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.1);
+      font-size: 0.82rem;
+    }
+    .bortle-badge {
+      display: inline-block; padding: 3px 8px; border-radius: 6px;
+      font-weight: 700; font-size: 0.75rem; margin-bottom: 4px;
+      background: #4c1d95; color: #fff;
+    }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+
+  <div class="hud-card" id="hudCard">
+    <h1>🌌 India Dark Sky & Bortle Halo</h1>
+    <p>NASA VIIRS nighttime radiance & stargazing visibility across India.</p>
+
+    <div class="legend-bar"></div>
+    <div class="legend-labels">
+      <span>Bortle 1 (Pristine)</span>
+      <span>Bortle 5</span>
+      <span>Bortle 9 (Core)</span>
+    </div>
+
+    <div class="theme-row">
+      <span>India Base Color:</span>
+      <div class="swatches">
+        <div class="swatch" style="background:#0c1838;" title="Midnight Navy" onclick="setIndiaTheme('#0c1838', '#38bdf8', '#1e293b')"></div>
+        <div class="swatch" style="background:#1c0b36;" title="Deep Violet" onclick="setIndiaTheme('#1c0b36', '#c084fc', '#3b1877')"></div>
+        <div class="swatch" style="background:#07241d;" title="Dark Emerald" onclick="setIndiaTheme('#07241d', '#34d399', '#134e4a')"></div>
+        <div class="swatch" style="background:#260a14;" title="Obsidian Crimson" onclick="setIndiaTheme('#260a14', '#fb7185', '#4c1d24')"></div>
+      </div>
+    </div>
+
+    <div class="presets">
+      <button class="pill" onclick="flyToSpot(77.21, 28.61, 7.6, 45, -10, 'Delhi NCR Halo', 'Bortle 9 • Severe Skyglow', 'Largest inland light dome in Northern India.')">🏙️ Delhi NCR</button>
+      <button class="pill" onclick="flyToSpot(78.96, 32.77, 7.8, 50, 10, 'Hanle Dark Sky Reserve', 'Bortle 1 • India’s 1st Dark Sky Sanctuary', 'Pristine Himalayan skies at 4,500m elevation.')">🔭 Hanle (Ladakh)</button>
+      <button class="pill" onclick="flyToSpot(72.87, 19.07, 7.8, 45, 15, 'Mumbai Metro', 'Bortle 9 • Coastal Glare', 'Dense urban radiance along the Konkan coast.')">💡 Mumbai</button>
+      <button class="pill" onclick="flyToSpot(80.27, 13.08, 7.8, 45, -15, 'Chennai Metro', 'Bortle 8–9 • Coromandel Core', 'Bright coastal light dome radiating inland.')">🌊 Chennai</button>
+      <button class="pill" onclick="flyToSpot(88.36, 22.57, 7.6, 45, 12, 'Kolkata & Gangetic Plain', 'Bortle 8–9 • Dense Corridor', 'Continuous settlement glow across Bengal.')">✨ Kolkata</button>
+    </div>
+
+    <button class="tour-btn" id="tourBtn" onclick="startAutoTour()">🎬 Play All-India Auto-Tour (28s)</button>
+
+    <div class="score-box" id="scoreBox">
+      <span class="bortle-badge">Click anywhere in India</span>
+      <div style="color:#cbd5e1; margin-top:4px;">Inspect local light dome intensity & Milky Way visibility.</div>
+    </div>
+  </div>
+
+  <script>
+    let map;
+    let indiaGeoJson = null;
+
+    const mlCss = document.createElement('link');
+    mlCss.rel = 'stylesheet';
+    mlCss.href = ['https:/', 'cdn.jsdelivr.net', 'npm', 'maplibre-gl@4.7.1', 'dist', 'maplibre-gl.css'].join('/');
+    document.head.appendChild(mlCss);
+
+    const mlScript = document.createElement('script');
+    mlScript.src = ['https:/', 'cdn.jsdelivr.net', 'npm', 'maplibre-gl@4.7.1', 'dist', 'maplibre-gl.js'].join('/');
+    mlScript.onload = initMap;
+    document.head.appendChild(mlScript);
+
+    function lonToTileX(lon, z) { return ((lon + 180) / 360) * Math.pow(2, z); }
+    function latToTileY(lat, z) {
+      const rad = (lat * Math.PI) / 180;
+      return ((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2) * Math.pow(2, z);
+    }
+
+    function clipCanvasToIndia(ctx, geojson, x, y, z, size) {
+      if (!geojson || !geojson.features) return;
+      ctx.beginPath();
+      for (const feat of geojson.features) {
+        const geom = feat.geometry;
+        if (!geom) continue;
+        const polys = geom.type === 'Polygon' ? [geom.coordinates] : geom.type === 'MultiPolygon' ? geom.coordinates : [];
+        for (const poly of polys) {
+          for (const ring of poly) {
+            for (let i = 0; i < ring.length; i++) {
+              const px = (lonToTileX(ring[i][0], z) - x) * size;
+              const py = (latToTileY(ring[i][1], z) - y) * size;
+              if (i === 0) ctx.moveTo(px, py);
+              else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+          }
+        }
+      }
+      ctx.clip();
+    }
+
+    async function initMap() {
+      const ghHost = ['raw', 'githubusercontent', 'com'].join('.');
+      const indiaUrl = ['https:/', ghHost, 'geohacker', 'india', 'master', 'state', 'india_state.geojson'].join('/');
+      try {
+        const res = await fetch(indiaUrl);
+        indiaGeoJson = await res.json();
+      } catch (err) {
+        console.warn('India boundary fetch warning:', err);
+      }
+
+      maplibregl.addProtocol('indiaclip', async (params, abortController) => {
+        const parts = params.url.replace('indiaclip://', '').split('/');
+        const z = parseInt(parts[0], 10);
+        const x = parseInt(parts[1], 10);
+        const y = parseInt(parts[2], 10);
+
+        const response = await fetch(`./tiles/${z}/${x}/${y}.png`, { signal: abortController.signal });
+        if (!response.ok) throw new Error('Tile not found');
+        const blob = await response.blob();
+        const img = await createImageBitmap(blob);
+
+        const canvas = document.createElement('canvas');
+        canvas.width = img.width;
+        canvas.height = img.height;
+        const ctx = canvas.getContext('2d');
+
+        ctx.save();
+        clipCanvasToIndia(ctx, indiaGeoJson, x, y, z, canvas.width);
+        ctx.drawImage(img, 0, 0);
+        ctx.restore();
+
+        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const data = imgData.data;
+
+        for (let i = 0; i < data.length; i += 4) {
+          if (data[i + 3] === 0) continue;
+          const brightness = Math.max(data[i], data[i + 1], data[i + 2]);
+          const lumAlpha = Math.max(0, Math.min(1, (brightness - 12) / 65));
+          data[i + 3] = Math.round(data[i + 3] * lumAlpha);
+        }
+
+        ctx.putImageData(imgData, 0, 0);
+        const outBlob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+        return { data: await outBlob.arrayBuffer() };
+      });
+
+      const host = ['basemaps', 'cartocdn', 'com'].join('.');
+      const labelsTiles = ['https:/', host, 'dark_only_labels', '{z}', '{x}', '{y}.png'].join('/');
+
+      map = new maplibregl.Map({
+        container: 'map',
+        style: {
+          version: 8,
+          sources: {
+            'india-shp': {
+              type: 'geojson',
+              data: indiaGeoJson || { type: 'FeatureCollection', features: [] }
+            },
+            'bortle-tiles': {
+              type: 'raster',
+              tiles: ['indiaclip://{z}/{x}/{y}'],
+              tileSize: 256,
+              minzoom: 4,
+              maxzoom: 8
+            },
+            'city-labels': {
+              type: 'raster',
+              tiles: [labelsTiles],
+              tileSize: 256
+            }
+          },
+          layers: [
+            { id: 'bg-void', type: 'background', paint: { 'background-color': '#020308' } },
+            { id: 'india-fill', type: 'fill', source: 'india-shp', paint: { 'fill-color': '#0c1838', 'fill-opacity': 0.95 } },
+            { id: 'india-states', type: 'line', source: 'india-shp', paint: { 'line-color': '#1e293b', 'line-width': 0.8, 'line-opacity': 0.75 } },
+            { id: 'bortle-halo-layer', type: 'raster', source: 'bortle-tiles', paint: { 'raster-opacity': 0.96, 'raster-saturation': 0.35, 'raster-contrast': 0.15 } },
+            { id: 'india-glow', type: 'line', source: 'india-shp', paint: { 'line-color': '#38bdf8', 'line-width': 3.5, 'line-blur': 4, 'line-opacity': 0.45 } },
+            { id: 'india-outline', type: 'line', source: 'india-shp', paint: { 'line-color': '#38bdf8', 'line-width': 1.1, 'line-opacity': 0.85 } },
+            { id: 'labels', type: 'raster', source: 'city-labels', paint: { 'raster-opacity': 0.85 } }
+          ]
+        },
+        center: [82.5, 22.0],
+        zoom: 4.3,
+        pitch: 32,
+        bearing: -5
+      });
+
+      const urbanCores = [
+        { coords: [77.21, 28.61], radiusKm: 85 },
+        { coords: [72.87, 19.07], radiusKm: 70 },
+        { coords: [88.36, 22.57], radiusKm: 70 },
+        { coords: [80.27, 13.08], radiusKm: 65 },
+        { coords: [77.59, 12.97], radiusKm: 65 },
+        { coords: [78.48, 17.38], radiusKm: 60 },
+        { coords: [72.57, 23.02], radiusKm: 55 },
+        { coords: [73.85, 18.52], radiusKm: 50 }
+      ];
+
+      function getDistanceKm(lat1, lon1, lat2, lon2) {
+        const R = 6371;
+        const dLat = (lat2 - lat1) * Math.PI / 180;
+        const dLon = (lon2 - lon1) * Math.PI / 180;
+        const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
+        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      }
+
+      map.on('click', (e) => {
+        const { lng, lat } = e.lngLat;
+        let maxInf = 0;
+        urbanCores.forEach(c => {
+          const d = getDistanceKm(lat, lng, c.coords[1], c.coords[0]);
+          maxInf = Math.max(maxInf, Math.max(0, 1 - (d / c.radiusKm)));
+        });
+        const bortle = Math.min(9, Math.max(1, Math.round(1 + maxInf * 8)));
+        const vis = bortle <= 2 ? '🌌 Pristine: Zodiacal light & full Milky Way structure visible.'
+                  : bortle <= 4 ? '🌟 Excellent: Milky Way & faint nebulae clearly visible.'
+                  : bortle <= 6 ? '✨ Fair: Milky Way visible near zenith; horizon skyglow.'
+                  : '🚫 Poor: Severe urban skyglow; planets & bright stars only.';
+
+        document.getElementById('scoreBox').innerHTML = `
+          <span class="bortle-badge">Estimated Bortle Class ${bortle}</span>
+          <div style="color:#fff; font-weight:600; margin-top:2px;">${lat.toFixed(3)}°N, ${lng.toFixed(3)}°E</div>
+          <div style="color:#cbd5e1; font-size:0.78rem; margin-top:2px;">${vis}</div>
+        `;
+      });
+    }
+
+    function setIndiaTheme(fillColor, glowColor, stateColor) {
+      if (!map) return;
+      map.setPaintProperty('india-fill', 'fill-color', fillColor);
+      map.setPaintProperty('india-glow', 'line-color', glowColor);
+      map.setPaintProperty('india-outline', 'line-color', glowColor);
+      map.setPaintProperty('india-states', 'line-color', stateColor);
+    }
+
+    function flyToSpot(lng, lat, zoom, pitch, bearing, title, badge, desc, duration = 2500) {
+      if (!map) return;
+      map.flyTo({ center: [lng, lat], zoom, pitch, bearing, duration, essential: true });
+      document.getElementById('scoreBox').innerHTML = `
+        <span class="bortle-badge">${badge}</span>
+        <div style="font-weight:600; color:#fff; margin-top:2px;">${title}</div>
+        <div style="color:#cbd5e1; font-size:0.78rem; margin-top:2px;">${desc}</div>
+      `;
+    }
+
+    async function startAutoTour() {
+      const btn = document.getElementById('tourBtn');
+      btn.style.display = 'none';
+
+      const stops = [
+        { lng: 77.21, lat: 28.61, zoom: 7.4, pitch: 45, bearing: -12, duration: 4500,
+          title: 'Delhi NCR & Indo-Gangetic Glow', badge: 'Bortle 9 • Severe Skyglow', desc: 'Massive urban light corridor across Northern India.' },
+        { lng: 78.96, lat: 32.77, zoom: 7.6, pitch: 52, bearing: 15, duration: 5000,
+          title: 'Hanle Dark Sky Reserve (Ladakh)', badge: 'Bortle 1 • Pristine Sanctuary', desc: 'Zero light pollution at 4,500m in the Himalayas.' },
+        { lng: 72.87, lat: 19.07, zoom: 7.6, pitch: 45, bearing: 15, duration: 4500,
+          title: 'Mumbai & Western Coast', badge: 'Bortle 9 • Coastal Glare', desc: 'Intense coastal urban radiance.' },
+        { lng: 80.27, lat: 13.08, zoom: 7.6, pitch: 45, bearing: -15, duration: 4500,
+          title: 'Chennai & Southern Peninsula', badge: 'Bortle 8–9 • Coromandel Core', desc: 'Bright coastal dome contrasting with Western Ghats.' },
+        { lng: 82.50, lat: 22.00, zoom: 4.3, pitch: 32, bearing: -5, duration: 4000,
+          title: 'All-India Nighttime Radiance', badge: 'NASA VIIRS Black Marble', desc: 'Click any location in India to inspect stargazing visibility.' }
+      ];
+
+      for (const s of stops) {
+        flyToSpot(s.lng, s.lat, s.zoom, s.pitch, s.bearing, s.title, s.badge, s.desc, s.duration);
+        await new Promise(r => setTimeout(r, s.duration + 800));
+      }
+      btn.style.display = 'block';
+    }
+  </script>
+</body>
+</html>
